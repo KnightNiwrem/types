@@ -462,10 +462,10 @@ export interface SentWebAppMessage {
   inline_message_id: string;
 }
 
-/** Describes a message sent by a guest bot. */
+/** Describes an inline message sent by a guest bot. */
 export interface SentGuestMessage {
-  /** Identifier of the sent message */
-  message_id: number;
+  /** Identifier of the sent inline message */
+  inline_message_id: string;
 }
 
 /** This object describes a message that was deleted or is otherwise inaccessible to the bot. */
