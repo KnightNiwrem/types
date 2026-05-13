@@ -12,6 +12,7 @@ import type {
   User,
 } from "./manage.ts";
 import type { InlineKeyboardMarkup } from "./markup.ts";
+import type { InputPollOptionMedia } from "./methods.ts";
 import type { PassportData } from "./passport.ts";
 import type {
   GiftInfo,
@@ -43,6 +44,8 @@ export declare namespace Message {
     sender_chat?: Chat;
     /** Date the message was sent in Unix time. It is always a positive number, representing a valid date. */
     date: number;
+    /** The unique identifier for the guest query. Use this identifier with the method answerGuestQuery to send a response message. If non-empty, the message belongs to the chat where the guest bot was summoned, which may not coincide with other existing bot chats sharing the same identifier. */
+    guest_query_id?: string;
     /** Unique identifier of the business connection from which the message was received. If non-empty, the message belongs to a chat of the corresponding business account that is independent from any potential bot chat which might share the same identifier. */
     business_connection_id?: string;
     /** Chat the message belongs to */
@@ -79,6 +82,10 @@ export declare namespace Message {
     reply_to_story?: Story;
     /** Bot through which the message was sent */
     via_bot?: User;
+    /** For a message sent by a guest bot, this is the user whose original message triggered the bot's response */
+    guest_bot_caller_user?: User;
+    /** For a message sent by a guest bot, this is the chat whose original message triggered the bot's response */
+    guest_bot_caller_chat?: Chat;
     /** Date the message was last edited in Unix time */
     edit_date?: number;
     /** True, if the message can't be forwarded */
@@ -99,7 +106,7 @@ export declare namespace Message {
     reply_markup?: InlineKeyboardMarkup;
   }
   export interface CaptionableMessage extends CommonMessage {
-    /** Caption for the animation, audio, document, photo, video or voice */
+    /** Caption for the animation, audio, document, paid media, photo, video or voice */
     caption?: string;
     /** For messages with a caption, special entities like usernames, URLs, bot commands, etc. that appear in the caption */
     caption_entities?: MessageEntity[];
@@ -119,6 +126,7 @@ export declare namespace Message {
   export type DocumentMessage = CaptionableMessage & MsgWith<"document">;
   export type AnimationMessage = DocumentMessage & MsgWith<"animation">;
   export type PhotoMessage = MediaMessage & MsgWith<"photo">;
+  export type LivePhotoMessage = PhotoMessage & MsgWith<"live_photo">;
   export type StickerMessage = CommonMessage & MsgWith<"sticker">;
   export type StoryMessage = CommonMessage & MsgWith<"story">;
   export type VideoMessage = MediaMessage & MsgWith<"video">;
@@ -298,6 +306,8 @@ export interface Message extends Message.MediaMessage {
   audio?: Audio;
   /** Message is a general file, information about the file */
   document?: Document;
+  /** Message is a live photo, information about the live photo. For backward compatibility, when this field is set, the photo field will also be set */
+  live_photo?: LivePhoto;
   /** Message is a photo, available sizes of the photo */
   photo?: PhotoSize[];
   /** Message is a sticker, information about the sticker */
@@ -450,6 +460,12 @@ export interface MessageId {
 export interface SentWebAppMessage {
   /** Identifier of the sent inline message. Available only if there is an inline keyboard attached to the message. */
   inline_message_id: string;
+}
+
+/** Describes a message sent by a guest bot. */
+export interface SentGuestMessage {
+  /** Identifier of the sent message */
+  message_id: number;
 }
 
 /** This object describes a message that was deleted or is otherwise inaccessible to the bot. */
@@ -706,6 +722,8 @@ export interface ExternalReplyInfo {
   audio?: Audio;
   /** Message is a general file, information about the file */
   document?: Document;
+  /** Message is a live photo, information about the live photo */
+  live_photo?: LivePhoto;
   /** Message is a photo, available sizes of the photo */
   photo?: PhotoSize[];
   /** Message is a sticker, information about the sticker */
@@ -898,6 +916,26 @@ export interface Document {
   file_size?: number;
 }
 
+/** This object represents a live photo. */
+export interface LivePhoto {
+  /** Available sizes of the corresponding static photo */
+  photo?: PhotoSize[];
+  /** Identifier for the video file which can be used to download or reuse the file */
+  file_id: string;
+  /** Unique identifier for the video file which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file. */
+  file_unique_id: string;
+  /** Video width as defined by the sender */
+  width: number;
+  /** Video height as defined by the sender */
+  height: number;
+  /** Duration of the video in seconds as defined by the sender */
+  duration: number;
+  /** MIME type of the file as defined by the sender */
+  mime_type?: string;
+  /** File size in bytes */
+  file_size?: number;
+}
+
 /** This object represents a story. */
 export interface Story {
   /** Chat that posted the story */
@@ -1001,6 +1039,28 @@ export interface Dice {
   value: number;
 }
 
+/** At most one of the optional fields can be present in any given object. */
+export interface PollMedia {
+  /** Media is an animation, information about the animation */
+  animation?: Animation;
+  /** Media is an audio file, information about the file; currently, can't be received in a poll option */
+  audio?: Audio;
+  /** Media is a general file, information about the file; currently, can't be received in a poll option */
+  document?: Document;
+  /** Media is a live photo, information about the live photo */
+  live_photo?: LivePhoto;
+  /** Media is a shared location, information about the location */
+  location?: Location;
+  /** Media is a photo, available sizes of the photo */
+  photo?: PhotoSize[];
+  /** Media is a sticker, information about the sticker; currently, for poll options only */
+  sticker?: Sticker;
+  /** Media is a venue, information about the venue */
+  venue?: Venue;
+  /** Media is a video, information about the video */
+  video?: Video;
+}
+
 /** This object contains information about one answer option in a poll. */
 export interface PollOption {
   /** Unique identifier of the option, persistent on option addition and deletion */
@@ -1009,6 +1069,8 @@ export interface PollOption {
   text: string;
   /** Special entities that appear in the option text. Currently, only custom emoji entities are allowed in poll option texts */
   text_entities?: MessageEntity[];
+  /** Media added to the poll option */
+  media?: PollMedia;
   /** Number of users who voted for this option; may be 0 if unknown */
   voter_count: number;
   /** User who added the option; omitted if the option wasn't added by a user after poll creation */
@@ -1020,13 +1082,15 @@ export interface PollOption {
 }
 
 /** This object contains information about one answer option in a poll to send. */
-export interface InputPollOption {
+export interface InputPollOption<F = never> {
   /** Option text, 1-100 characters */
   text: string;
   /** Mode for parsing entities in the text. See formatting options for more details. Currently, only custom emoji entities are allowed */
   text_parse_mode?: ParseMode;
   /** A list of special entities that appear in the poll option text. It can be specified instead of text_parse_mode */
   text_entities?: MessageEntity[];
+  /** Media added to the poll option */
+  media?: InputPollOptionMedia<F>;
 }
 
 /** This object represents an answer of a user in a non-anonymous poll. */
@@ -1087,18 +1151,26 @@ export interface Poll {
   type: "regular" | "quiz";
   /** True, if the poll allows multiple answers */
   allows_multiple_answers: boolean;
-  /** Array of 0-based identifiers of the correct answer options. Available only for polls in quiz mode which are closed or were sent (not forwarded) by the bot or to the private chat with the bot. */
-  correct_option_ids?: number[];
   /** True, if the poll allows to change the chosen answer options */
   allows_revoting: boolean;
+  /** True if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours */
+  members_only: boolean;
+  /** A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll. The country code “FT” is used for users with anonymous numbers. If omitted, then users from any country can participate in the poll. */
+  country_codes?: string[];
+  /** Array of 0-based identifiers of the correct answer options. Available only for polls in quiz mode which are closed or were sent (not forwarded) by the bot or to the private chat with the bot. */
+  correct_option_ids?: number[];
   /** Description of the poll; for polls inside the Message object only */
   description?: string;
   /** Special entities like usernames, URLs, bot commands, etc. that appear in the description */
   description_entities?: MessageEntity[];
+  /** Media added to the poll description; for polls inside the Message object only */
+  media?: PollMedia;
   /** Text that is shown when a user chooses an incorrect answer or taps on the lamp icon in a quiz-style poll, 0-200 characters */
   explanation?: string;
   /** Special entities like usernames, URLs, bot commands, etc. that appear in the explanation */
   explanation_entities?: MessageEntity[];
+  /** Media added to the quiz explanation */
+  explanation_media?: PollMedia;
   /** Amount of time in seconds the poll will be active after creation */
   open_period?: number;
   /** Point in time (Unix timestamp) when the poll will be automatically closed */
@@ -1132,10 +1204,12 @@ export interface PaidMediaInfo {
 /** This object describes paid media. Currently, it can be one of
 
 - PaidMediaPreview
+- PaidMediaLivePhoto
 - PaidMediaPhoto
 - PaidMediaVideo */
 export type PaidMedia =
   | PaidMediaPreview
+  | PaidMediaLivePhoto
   | PaidMediaPhoto
   | PaidMediaVideo;
 
@@ -1149,6 +1223,14 @@ export interface PaidMediaPreview {
   height?: number;
   /** Duration of the media in seconds as defined by the sender */
   duration?: number;
+}
+
+/** The paid media is a live photo. */
+export interface PaidMediaLivePhoto {
+  /** Type of the paid media, always “live_photo” */
+  type: "live_photo";
+  /** The photo */
+  live_photo: LivePhoto;
 }
 
 /** The paid media is a photo. */

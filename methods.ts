@@ -4,6 +4,7 @@ import type { InlineQueryResult, InlineQueryResultsButton } from "./inline.ts";
 import type { LanguageCode } from "./langs.ts";
 import type {
   AcceptedGiftTypes,
+  BotAccessSettings,
   BotCommand,
   BusinessConnection,
   ChatAdministratorRights,
@@ -42,6 +43,7 @@ import type {
   PreparedInlineMessage,
   ReactionType,
   ReplyParameters,
+  SentGuestMessage,
   SentWebAppMessage,
   Sticker,
   StickerSet,
@@ -183,7 +185,7 @@ export type ApiMethods<F> = {
     reply_to_message_id?: number;
   }): Message.TextMessage;
 
-  /** Use this method to stream a partial message to a user while the message is being generated. Returns True on success. */
+  /** Use this method to stream a partial message to a user while the message is being generated. Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized, you must call sendMessage with the complete message to persist it in the user's chat. Returns True on success. */
   sendMessageDraft(args: {
     /** Unique identifier for the target private chat */
     chat_id: number;
@@ -191,8 +193,8 @@ export type ApiMethods<F> = {
     message_thread_id?: number;
     /** Unique identifier of the message draft; must be non-zero. Changes of drafts with the same identifier are animated */
     draft_id: number;
-    /** Text of the message to be sent, 1-4096 characters after entities parsing */
-    text: string;
+    /** Text of the message to be sent, 0-4096 characters after entities parsing. Pass an empty text to show a “Thinking…” placeholder. */
+    text?: string;
     /** Mode for parsing entities in the message text. See formatting options for more details. */
     parse_mode?: ParseMode;
     /** A list of special entities that appear in message text, which can be specified instead of parse_mode */
@@ -348,6 +350,52 @@ export type ApiMethods<F> = {
     /** @deprecated Use `reply_parameters` instead. */
     reply_to_message_id?: number;
   }): Message.PhotoMessage;
+
+  /** Use this method to send live photos. On success, the sent Message is returned. */
+  sendLivePhoto(args: {
+    /** Unique identifier of the business connection on behalf of which the message will be sent */
+    business_connection_id?: string;
+    /** Unique identifier for the target chat or username of the target channel (in the format `@channelusername`) */
+    chat_id: number | string;
+    /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
+    message_thread_id?: number;
+    /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
+    direct_messages_topic_id?: number;
+    /** Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size. Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. Sending live photos by a URL is currently unsupported. */
+    live_photo: F | string;
+    /** The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. Sending live photos by a URL is currently unsupported. */
+    photo: F | string;
+    /** Video caption (may also be used when resending videos by file_id), 0-1024 characters after entities parsing */
+    caption?: string;
+    /** Mode for parsing entities in the video caption. See formatting options for more details. */
+    parse_mode?: ParseMode;
+    /** A list of special entities that appear in the caption, which can be specified instead of parse_mode */
+    caption_entities?: MessageEntity[];
+    /** Pass True, if the caption must be shown above the message media */
+    show_caption_above_media?: boolean;
+    /** Pass True if the video needs to be covered with a spoiler animation */
+    has_spoiler?: boolean;
+    /** Sends the message silently. Users will receive a notification with no sound. */
+    disable_notification?: boolean;
+    /** Protects the contents of the sent message from forwarding and saving */
+    protect_content?: boolean;
+    /** Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance */
+    allow_paid_broadcast?: boolean;
+    /** An object containing the parameters of the suggested post to send; for direct messages chats only. If the message is sent as a reply to another suggested post, then that suggested post is automatically declined. */
+    suggested_post_parameters?: SuggestedPostParameters;
+    /** Unique identifier of the message effect to be added to the message; for private chats only */
+    message_effect_id?: string;
+    /** Description of the message to reply to */
+    reply_parameters?: ReplyParameters;
+    /** Additional interface options. An object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user. */
+    reply_markup?:
+      | InlineKeyboardMarkup
+      | ReplyKeyboardMarkup
+      | ReplyKeyboardRemove
+      | ForceReply;
+    /** @deprecated Use `reply_parameters` instead. */
+    reply_to_message_id?: number;
+  }): Message.LivePhotoMessage;
 
   /** Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent Message is returned. Bots can currently send audio files of up to 50 MB in size, this limit may be changed in the future.
 
@@ -636,7 +684,7 @@ export type ApiMethods<F> = {
     reply_to_message_id?: number;
   }): Message.VideoNoteMessage;
 
-  /** Use this method to send a group of photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an array of Messages that were sent is returned. */
+  /** Use this method to send a group of photos, videos, live photos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an array of Messages that were sent is returned. */
   sendMediaGroup(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     business_connection_id?: string;
@@ -650,6 +698,7 @@ export type ApiMethods<F> = {
     media: ReadonlyArray<
       | InputMediaAudio<F>
       | InputMediaDocument<F>
+      | InputMediaLivePhoto<F>
       | InputMediaPhoto<F>
       | InputMediaVideo<F>
     >;
@@ -668,6 +717,7 @@ export type ApiMethods<F> = {
   }): Array<
     | Message.AudioMessage
     | Message.DocumentMessage
+    | Message.LivePhotoMessage
     | Message.PhotoMessage
     | Message.VideoMessage
   >;
@@ -766,7 +816,7 @@ export type ApiMethods<F> = {
     message_thread_id?: number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
     direct_messages_topic_id?: number;
-    /** The number of Telegram Stars that must be paid to buy access to the media; 1-2500 */
+    /** The number of Telegram Stars that must be paid to buy access to the media; 1-25000 */
     star_count: number;
     /** An array describing the media to be sent; up to 10 items */
     media: InputPaidMedia<F>[];
@@ -900,8 +950,10 @@ export type ApiMethods<F> = {
     question_parse_mode?: ParseMode;
     /** A list of special entities that appear in the poll question. It can be specified instead of question_parse_mode */
     question_entities?: MessageEntity[];
-    /** A list of 2-12 answer options */
-    options: InputPollOption[];
+    /** Media added to the poll description */
+    media?: InputPollMedia<F>;
+    /** A list of 1-12 answer options */
+    options: InputPollOption<F>[];
     /** True, if the poll needs to be anonymous, defaults to True */
     is_anonymous?: boolean;
     /** Poll type, “quiz” or “regular”, defaults to “regular” */
@@ -910,6 +962,10 @@ export type ApiMethods<F> = {
     allows_multiple_answers?: boolean;
     /** Pass True, if the poll allows to change chosen answer options, defaults to False for quizzes and to True for regular polls */
     allows_revoting?: boolean;
+    /** Pass True if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours. For private chats, this parameter is ignored. */
+    members_only?: boolean;
+    /** A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll. The country code “FT” is used for users with anonymous numbers. If omitted, then users from any country can participate in the poll. For private chats, this parameter is ignored. */
+    country_codes?: string[];
     /** Pass True, if the poll options must be shown in random order */
     shuffle_options?: boolean;
     /** Pass True, if answer options can be added to the poll after creation; not supported for anonymous polls and quizzes */
@@ -924,6 +980,8 @@ export type ApiMethods<F> = {
     explanation_parse_mode?: ParseMode;
     /** A list of special entities that appear in the poll explanation. It can be specified instead of explanation_parse_mode */
     explanation_entities?: MessageEntity[];
+    /** Media added to the quiz explanation */
+    explanation_media?: InputPollMedia<F>;
     /** Description of the poll to be sent, 0-1024 characters after entities parsing */
     description?: string;
     /** Mode for parsing entities in the poll description. See formatting options for more details. */
@@ -1316,6 +1374,22 @@ export type ApiMethods<F> = {
     user_id: number;
   }): string;
 
+  /** Use this method to get the access settings of a managed bot. Returns a BotAccessSettings object on success. */
+  getManagedBotAccessSettings(args: {
+    /** User identifier of the managed bot whose access settings will be returned */
+    user_id: number;
+  }): BotAccessSettings;
+
+  /** Use this method to change the access settings of a managed bot. Returns True on success. */
+  setManagedBotAccessSettings(args: {
+    /** User identifier of the managed bot whose access settings will be changed */
+    user_id: number;
+    /** Pass True, if only selected users can access the bot. The bot's owner can always access it. */
+    is_access_restricted: boolean;
+    /** A list of up to 10 identifiers of users who will have access to the bot in addition to its owner. Ignored if is_access_restricted is false. */
+    added_user_ids?: number[];
+  }): true;
+
   /** Use this method to approve a chat join request. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right. Returns True on success. */
   approveChatJoinRequest(args: {
     /** Unique identifier for the target chat or username of the target channel (in the format `@channelusername`) */
@@ -1422,10 +1496,12 @@ export type ApiMethods<F> = {
     chat_id: number | string;
   }): ChatFullInfo;
 
-  /** Use this method to get a list of administrators in a chat, which aren't bots. Returns an Array of ChatMember objects. */
+  /** Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects. */
   getChatAdministrators(args: {
     /** Unique identifier for the target chat or username of the target supergroup or channel (in the format `@channelusername`) */
     chat_id: number | string;
+    /** Pass True to additionally receive all bots that are administrators of the chat. By default, bots other than the current bot are omitted. */
+    return_bots?: boolean;
   }): Array<ChatMemberOwner | ChatMemberAdministrator>;
 
   /** Use this method to get the number of members in a chat. Returns Int on success.
@@ -1445,6 +1521,14 @@ export type ApiMethods<F> = {
     /** Unique identifier of the target user */
     user_id: number;
   }): ChatMember;
+
+  /** Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an array of Message objects is returned. */
+  getUserPersonalChatMessages(args: {
+    /** Unique identifier for the target user */
+    user_id: number;
+    /** The maximum number of messages to return; 1-20 */
+    limit: number;
+  }): Message[];
 
   /** Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method. Returns True on success. */
   setChatStickerSet(args: {
@@ -1579,6 +1663,14 @@ export type ApiMethods<F> = {
     /** The maximum amount of time in seconds that the result of the callback query may be cached client-side. Telegram apps will support caching starting in version 3.14. Defaults to 0. */
     cache_time?: number;
   }): true;
+
+  /** Use this method to reply to a received guest message. On success, a SentGuestMessage object is returned. */
+  answerGuestQuery(args: {
+    /** Unique identifier for the query to be answered */
+    guest_query_id: string;
+    /** An object describing the message to be sent */
+    result: InlineQueryResult;
+  }): SentGuestMessage;
 
   /** Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the chat. Returns a UserChatBoosts object. */
   getUserChatBoosts(args: {
@@ -1794,7 +1886,7 @@ export type ApiMethods<F> = {
     reply_markup?: InlineKeyboardMarkup;
   }): (Update.Edited & Message.CaptionableMessage) | true;
 
-  /** Use this method to edit animation, audio, document, photo, or video messages, or to add media to text messages. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
+  /** Use this method to edit animation, audio, document, photo, live photo, or video messages, or to add media to text messages. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, live photo, or video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
   editMessageMedia(args: {
     /** Unique identifier of the business connection on behalf of which the message to be edited was sent */
     business_connection_id?: string;
@@ -1860,6 +1952,28 @@ export type ApiMethods<F> = {
     chat_id: number | string;
     /** A list of 1-100 identifiers of messages to delete. See deleteMessage for limitations on which messages can be deleted */
     message_ids: number[];
+  }): true;
+
+  /** Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns True on success. */
+  deleteMessageReaction(args: {
+    /** Unique identifier for the target chat or username of the target supergroup (in the format `@supergroupusername`) */
+    chat_id: number | string;
+    /** Identifier of the target message */
+    message_id: number;
+    /** Identifier of the user whose reaction will be removed, if the reaction was added by a user */
+    user_id?: number;
+    /** Identifier of the chat whose reaction will be removed, if the reaction was added by a chat */
+    actor_chat_id?: number;
+  }): true;
+
+  /** Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns True on success. */
+  deleteAllMessageReactions(args: {
+    /** Unique identifier for the target chat or username of the target supergroup (in the format `@supergroupusername`) */
+    chat_id: number | string;
+    /** Identifier of the user whose reactions will be removed, if the reactions were added by a user */
+    user_id?: number;
+    /** Identifier of the chat whose reactions will be removed, if the reactions were added by a chat */
+    actor_chat_id?: number;
   }): true;
 
   /** Delete messages on behalf of a business account. Requires the can_delete_outgoing_messages business bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot right to delete any message. Returns True on success. */
@@ -2609,12 +2723,14 @@ export interface InputSticker<F> {
   - InputMediaDocument
   - InputMediaAudio
   - InputMediaPhoto
+  - InputMediaLivePhoto
   - InputMediaVideo */
 export type InputMedia<F> =
   | InputMediaAnimation<F>
   | InputMediaDocument<F>
   | InputMediaAudio<F>
   | InputMediaPhoto<F>
+  | InputMediaLivePhoto<F>
   | InputMediaVideo<F>;
 
 /** Represents a photo to be sent. */
@@ -2633,6 +2749,70 @@ export interface InputMediaPhoto<F> {
   caption_entities?: MessageEntity[];
   /** Pass True if the photo needs to be covered with a spoiler animation */
   has_spoiler?: boolean;
+}
+
+/** Represents a live photo to be sent. */
+export interface InputMediaLivePhoto<F> {
+  /** Type of the result, must be live_photo */
+  type: "live_photo";
+  /** Video of the live photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), or pass "attach://<file_attach_name>" to upload a new one using multipart/form-data under <file_attach_name> name. Sending live photos by a URL is currently unsupported. */
+  media: F | string;
+  /** The static photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), or pass "attach://<file_attach_name>" to upload a new one using multipart/form-data under <file_attach_name> name. Sending live photos by a URL is currently unsupported. */
+  photo: F | string;
+  /** Caption of the live photo to be sent, 0-1024 characters after entities parsing */
+  caption?: string;
+  /** Pass True, if the caption must be shown above the message media */
+  show_caption_above_media?: boolean;
+  /** Mode for parsing entities in the live photo caption. See formatting options for more details. */
+  parse_mode?: ParseMode;
+  /** List of special entities that appear in the caption, which can be specified instead of parse_mode */
+  caption_entities?: MessageEntity[];
+  /** Pass True if the live photo needs to be covered with a spoiler animation */
+  has_spoiler?: boolean;
+}
+
+/** Represents a shared location to be sent. */
+export interface InputMediaLocation {
+  /** Type of the result, must be location */
+  type: "location";
+  /** Latitude of the location */
+  latitude: number;
+  /** Longitude of the location */
+  longitude: number;
+  /** The radius of uncertainty for the location, measured in meters; 0-1500 */
+  horizontal_accuracy?: number;
+}
+
+/** Represents a sticker file to be sent. */
+export interface InputMediaSticker<F> {
+  /** Type of the result, must be sticker */
+  type: "sticker";
+  /** File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a .WEBP sticker from the Internet, or pass "attach://<file_attach_name>" to upload a new .WEBP, .TGS, or .WEBM sticker using multipart/form-data under <file_attach_name> name. */
+  media: F | string;
+  /** Emoji associated with the sticker; only for just uploaded stickers */
+  emoji?: string;
+}
+
+/** Represents a venue to be sent. */
+export interface InputMediaVenue {
+  /** Type of the result, must be venue */
+  type: "venue";
+  /** Latitude of the location */
+  latitude: number;
+  /** Longitude of the location */
+  longitude: number;
+  /** Name of the venue */
+  title: string;
+  /** Address of the venue */
+  address: string;
+  /** Foursquare identifier of the venue */
+  foursquare_id?: string;
+  /** Foursquare type of the venue, if known. (For example, “arts_entertainment/default”, “arts_entertainment/aquarium” or “food/icecream”.) */
+  foursquare_type?: string;
+  /** Google Places identifier of the venue */
+  google_place_id?: string;
+  /** Google Places type of the venue. (See supported types.) */
+  google_place_type?: string;
 }
 
 /** Represents a video to be sent. */
@@ -2733,11 +2913,61 @@ export interface InputMediaDocument<F> {
   disable_content_type_detection?: boolean;
 }
 
+/** This object represents the content of a poll description or a quiz explanation to be sent. It should be one of
+  - InputMediaAnimation
+  - InputMediaAudio
+  - InputMediaDocument
+  - InputMediaLivePhoto
+  - InputMediaLocation
+  - InputMediaPhoto
+  - InputMediaVenue
+  - InputMediaVideo */
+export type InputPollMedia<F> =
+  | InputMediaAnimation<F>
+  | InputMediaAudio<F>
+  | InputMediaDocument<F>
+  | InputMediaLivePhoto<F>
+  | InputMediaLocation
+  | InputMediaPhoto<F>
+  | InputMediaVenue
+  | InputMediaVideo<F>;
+
+/** This object represents the content of a poll option to be sent. It should be one of
+  - InputMediaAnimation
+  - InputMediaLivePhoto
+  - InputMediaLocation
+  - InputMediaPhoto
+  - InputMediaSticker
+  - InputMediaVenue
+  - InputMediaVideo */
+export type InputPollOptionMedia<F> =
+  | InputMediaAnimation<F>
+  | InputMediaLivePhoto<F>
+  | InputMediaLocation
+  | InputMediaPhoto<F>
+  | InputMediaSticker<F>
+  | InputMediaVenue
+  | InputMediaVideo<F>;
+
 /** This object describes the paid media to be sent. Currently, it can be one of
 
+- InputPaidMediaLivePhoto
 - InputPaidMediaPhoto
 - InputPaidMediaVideo */
-export type InputPaidMedia<F> = InputMediaPhoto<F> | InputPaidMediaVideo<F>;
+export type InputPaidMedia<F> =
+  | InputPaidMediaLivePhoto<F>
+  | InputPaidMediaPhoto<F>
+  | InputPaidMediaVideo<F>;
+
+/** The paid media to send is a live photo. */
+export interface InputPaidMediaLivePhoto<F> {
+  /** Type of the media, must be live_photo */
+  type: "live_photo";
+  /** Video of the live photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name. Sending live photos by a URL is currently unsupported. */
+  media: F | string;
+  /** The static photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name. Sending live photos by a URL is currently unsupported. */
+  photo: F | string;
+}
 
 /** The paid media to send is a photo. */
 export interface InputPaidMediaPhoto<F> {

@@ -73,6 +73,8 @@ export interface UserFromGetMe extends User {
   can_join_groups: boolean;
   /** True, if privacy mode is disabled for the bot. Returned only in getMe. */
   can_read_all_group_messages: boolean;
+  /** True, if the bot supports guest queries from chats it is not a member of. Returned only in getMe. */
+  supports_guest_queries: boolean;
   /** True, if other bots can be created to be controlled by the bot. Returned only in getMe. */
   can_manage_bots: boolean;
   /** True, if the bot supports inline queries. Returned only in getMe. */
@@ -93,12 +95,20 @@ export interface ManagedBotCreated {
   bot: User;
 }
 
-/** This object contains information about the creation or token update of a bot that is managed by the current bot. */
+/** This object contains information about the creation, token update, or owner update of a bot that is managed by the current bot. */
 export interface ManagedBotUpdated {
   /** User that created the bot */
   user: User;
   /** Information about the bot. Token of the bot can be fetched using the method getManagedBotToken. */
   bot: User;
+}
+
+/** This object describes the access settings of a bot. */
+export interface BotAccessSettings {
+  /** True, if only selected users can access the bot. The bot's owner can always access it. */
+  is_access_restricted: boolean;
+  /** The list of other users who have access to the bot if the access is restricted */
+  added_users?: User[];
 }
 
 /** Describes a service message about the chat owner leaving the chat. */
@@ -252,6 +262,8 @@ export declare namespace ChatFullInfo {
     rating?: UserRating;
     /** The color scheme based on a unique gift that must be used for the chat's name, message replies and link previews */
     unique_gift_colors?: UniqueGiftColors;
+    /** The number of Telegram Stars a general user have to pay to send a message to the chat */
+    paid_message_star_count?: number;
     /** For private chats, the personal channel of the user */
     personal_chat?: Chat;
     /** Information about the corresponding channel chat; for direct messages chats only */
@@ -355,6 +367,8 @@ export declare namespace ChatFullInfo {
     rating?: undefined;
     /** The color scheme based on a unique gift that must be used for the chat's name, message replies and link previews */
     unique_gift_colors?: UniqueGiftColors;
+    /** The number of Telegram Stars a general user have to pay to send a message to the chat */
+    paid_message_star_count?: number;
     /** For private chats, the personal channel of the user */
     personal_chat?: undefined;
     /** Information about the corresponding channel chat; for direct messages chats only */
@@ -458,6 +472,8 @@ export declare namespace ChatFullInfo {
     rating?: undefined;
     /** The color scheme based on a unique gift that must be used for the chat's name, message replies and link previews */
     unique_gift_colors?: UniqueGiftColors;
+    /** The number of Telegram Stars a general user have to pay to send a message to the chat */
+    paid_message_star_count?: number;
     /** For private chats, the personal channel of the user */
     personal_chat?: undefined;
     /** Information about the corresponding channel chat; for direct messages chats only */
@@ -561,6 +577,8 @@ export declare namespace ChatFullInfo {
     rating?: undefined;
     /** The color scheme based on a unique gift that must be used for the chat's name, message replies and link previews */
     unique_gift_colors?: UniqueGiftColors;
+    /** The number of Telegram Stars a general user have to pay to send a message to the chat */
+    paid_message_star_count?: number;
     /** For private chats, the personal channel of the user */
     personal_chat?: undefined;
     /** Information about the corresponding channel chat; for direct messages chats only */
@@ -862,6 +880,8 @@ export interface ChatMemberRestricted {
   can_send_other_messages: boolean;
   /** True, if the user is allowed to add web page previews to their messages */
   can_add_web_page_previews: boolean;
+  /** True, if the user is allowed to react to messages */
+  can_react_to_messages: boolean;
   /** True, if the user is allowed to change the chat title, photo and other settings */
   can_change_info: boolean;
   /** True, if the user is allowed to invite new users to the chat */
@@ -932,6 +952,8 @@ export interface ChatPermissions {
   can_send_other_messages?: boolean;
   /** True, if the user is allowed to add web page previews to their messages */
   can_add_web_page_previews?: boolean;
+  /** True, if the user is allowed to react to messages */
+  can_react_to_messages?: boolean;
   /** True, if the user is allowed to change the chat title, photo and other settings. Ignored in public supergroups */
   can_change_info?: boolean;
   /** True, if the user is allowed to invite new users to the chat */

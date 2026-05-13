@@ -67,6 +67,8 @@ export interface Update {
   edited_business_message?: Message & Update.Edited & Update.Private;
   /** Messages were deleted from a connected business account */
   deleted_business_messages?: BusinessMessagesDeleted;
+  /** New guest message. The bot can use the field Message.guest_query_id and the method answerGuestQuery to send a message in response. */
+  guest_message?: Message;
   /** A reaction to a message was changed by a user. The bot must be an administrator in the chat and must explicitly specify "message_reaction" in the list of allowed_updates to receive these updates. The update isn't received for reactions set by bots. */
   message_reaction?: MessageReactionUpdated;
   /** Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify "message_reaction_count" in the list of allowed_updates to receive these updates. The updates are grouped and can be sent with delay up to a few minutes. */
@@ -89,7 +91,7 @@ export interface Update {
   my_chat_member?: ChatMemberUpdated;
   /** A chat member's status was updated in a chat. The bot must be an administrator in the chat and must explicitly specify “chat_member” in the list of allowed_updates to receive these updates. */
   chat_member?: ChatMemberUpdated;
-  /** A new bot was created to be managed by the bot or token of a bot was changed */
+  /** A new bot was created to be managed by the bot, or token or owner of a managed bot was changed */
   managed_bot?: ManagedBotUpdated;
   /** A request to join the chat has been sent. The bot must have the can_invite_users administrator right in the chat to receive these updates. */
   chat_join_request?: ChatJoinRequest;
